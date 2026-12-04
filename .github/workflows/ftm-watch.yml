@@ -1,14 +1,18 @@
 name: ftm-watch
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 permissions:
   actions: write
   contents: read
+concurrency:
+  group: ftm-watch
+  cancel-in-progress: false
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 345
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -16,6 +20,10 @@ jobs:
           python-version: "3.12"
       - run: pip install playwright requests && playwright install --with-deps chromium
       - id: run
+        env:
+          FTM_EMAIL: ${{ secrets.FTM_EMAIL }}
+          FTM_PASSWORD: ${{ secrets.FTM_PASSWORD }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python ftm_watch.py
       - if: steps.run.outputs.hit == 'true'
         env:
