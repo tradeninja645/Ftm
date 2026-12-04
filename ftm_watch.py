@@ -6,7 +6,7 @@ TARGET = 12_000_000
 BASE = "https://dashboard.fundedtradermarkets.com"
 SIGN_IN = BASE + "/sign-in"
 PAGE = BASE + "/reward-performance"
-EVERY = 45                    # seconds between checks
+EVERY = 8                    # seconds between checks
 RUN_FOR = 5.5 * 3600          # loop lifetime, then the next run takes over
 
 def ping(title, msg):
