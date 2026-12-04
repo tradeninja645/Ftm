@@ -1,7 +1,7 @@
 import os, re, requests
 from playwright.sync_api import sync_playwright
 
-URL = "PASTE_FULL_PAGE_URL_HERE"
+URL = "https://dashboard.fundedtradermarkets.com/reward-performance"
 TOPIC = "david-ftm-12m-x7k2"
 TARGET = 1_000_000
 
