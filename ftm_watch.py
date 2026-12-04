@@ -1,39 +1,55 @@
-import os, re, requests
+import os, re, time, requests
 from playwright.sync_api import sync_playwright
 
-TOPIC = "david-ftm-12m-x7k2"
+TOPIC = os.environ["NTFY_TOPIC"]
 TARGET = 12_000_000
-SIGN_IN = "https://dashboard.fundedtradermarkets.com/sign-in"
-PAGE = "https://dashboard.fundedtradermarkets.com/reward-performance"
+BASE = "https://dashboard.fundedtradermarkets.com"
+SIGN_IN = BASE + "/sign-in"
+PAGE = BASE + "/reward-performance"
+EVERY = 45                    # seconds between checks
+RUN_FOR = 5.5 * 3600          # loop lifetime, then the next run takes over
 
 def ping(title, msg):
     requests.post(f"https://ntfy.sh/{TOPIC}", data=msg, headers={"Title": title})
 
+def login(page):
+    page.goto(SIGN_IN, wait_until="domcontentloaded")
+    page.fill('input[type="email"], input[name="email"]', os.environ["FTM_EMAIL"])
+    page.fill('input[type="password"]', os.environ["FTM_PASSWORD"])
+    page.click('button[type="submit"]')
+    page.wait_for_url(lambda u: "sign-in" not in u, timeout=30000)
+
+def read_total(page):
+    page.goto(PAGE, wait_until="domcontentloaded")
+    if "sign-in" in page.url:
+        login(page)
+        page.goto(PAGE, wait_until="domcontentloaded")
+    page.wait_for_selector("text=TOTAL EXTRACTED", timeout=30000)
+    page.wait_for_timeout(4000)
+    text = page.inner_text("body")
+    m = re.search(r"TOTAL EXTRACTED\s*\$([\d,]+(?:\.\d+)?)", text, re.I)
+    return float(m.group(1).replace(",", ""))
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     page = b.new_page()
-    try:
-        page.goto(SIGN_IN, wait_until="domcontentloaded")
-        page.fill('input[type="email"], input[name="email"]', os.environ["FTM_EMAIL"])
-        page.fill('input[type="password"]', os.environ["FTM_PASSWORD"])
-        page.click('button[type="submit"]')
-        page.wait_for_url(lambda u: "sign-in" not in u, timeout=30000)
-        page.goto(PAGE, wait_until="domcontentloaded")
-        page.wait_for_selector("text=TOTAL EXTRACTED", timeout=30000)
-        page.wait_for_timeout(4000)
-        text = page.inner_text("body")
-    except Exception as e:
-        page.screenshot(path="fail.png")
-        ping("FTM watcher failed", f"Login or read failed: {str(e)[:150]}")
-        raise
-    finally:
-        b.close()
-
-m = re.search(r"TOTAL EXTRACTED\s*\$([\d,]+(?:\.\d+)?)", text, re.I)
-total = float(m.group(1).replace(",", ""))
-print("Current:", total)
-
-if total >= TARGET:
-    ping("12M reached", f"FTM total extracted hit ${total:,.0f} 🚀")
-    with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-        f.write("hit=true\n")
+    end = time.time() + RUN_FOR
+    fails = 0
+    while time.time() < end:
+        try:
+            total = read_total(page)
+            fails = 0
+            print("Current:", total, flush=True)
+            if total >= TARGET:
+                ping("12M reached", f"FTM total extracted hit ${total:,.0f} 🚀")
+                with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                    f.write("hit=true\n")
+                break
+        except Exception as e:
+            fails += 1
+            print("Error:", type(e).__name__, flush=True)
+            if fails >= 3:
+                ping("FTM watcher failed", "3 checks in a row failed. Check the Actions log.")
+                raise
+        time.sleep(EVERY)
+    b.close()
