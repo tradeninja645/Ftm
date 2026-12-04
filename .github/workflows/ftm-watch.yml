@@ -1,0 +1,23 @@
+name: ftm-watch
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright requests && playwright install --with-deps chromium
+      - id: run
+        run: python ftm_watch.py
+      - if: steps.run.outputs.hit == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable ftm-watch --repo ${{ github.repository }}
