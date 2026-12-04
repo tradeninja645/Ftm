@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 
 URL = "PASTE_FULL_PAGE_URL_HERE"
 TOPIC = "david-ftm-12m-x7k2"
-TARGET = 12_000_000
+TARGET = 1_000_000
 
 with sync_playwright() as p:
     b = p.chromium.launch()
