@@ -10,7 +10,8 @@ EVERY = 45                    # seconds between checks
 RUN_FOR = 5.5 * 3600          # loop lifetime, then the next run takes over
 
 def ping(title, msg):
-    requests.post(f"https://ntfy.sh/{TOPIC}", data=msg, headers={"Title": title})
+    r = requests.post(f"https://ntfy.sh/{TOPIC}", data=msg.encode("utf-8"), headers={"Title": title})
+    print("ntfy:", r.status_code, flush=True)
 
 def login(page):
     page.goto(SIGN_IN, wait_until="domcontentloaded")
