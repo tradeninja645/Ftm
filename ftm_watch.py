@@ -42,7 +42,11 @@ with sync_playwright() as p:
             fails = 0
             print("Current:", total, flush=True)
             if total >= TARGET:
+                page.screenshot(path="hit.png")
                 ping("12M reached", f"FTM total extracted hit ${total:,.0f} 🚀")
+                with open("hit.png", "rb") as f:
+                    requests.put(f"https://ntfy.sh/{TOPIC}", data=f,
+                                 headers={"Filename": "hit.png", "Title": "Screenshot"})
                 with open(os.environ["GITHUB_OUTPUT"], "a") as f:
                     f.write("hit=true\n")
                 break
