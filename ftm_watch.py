@@ -2,7 +2,7 @@ import os, re, time, requests
 from playwright.sync_api import sync_playwright
 
 TOPIC = os.environ["NTFY_TOPIC"]
-TARGET = 12_000_000
+TARGET = 1_000_000
 BASE = "https://dashboard.fundedtradermarkets.com"
 SIGN_IN = BASE + "/sign-in"
 PAGE = BASE + "/reward-performance"
